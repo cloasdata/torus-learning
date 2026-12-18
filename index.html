@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Was ist ein Torus? – Interaktive Geometrie-Entdeckung</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --content: #f8fafc;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --chart-1: #2563eb;
+      --chart-2: #059669;
+      --chart-3: #d97706;
+      --chart-4: #db2777;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #111827;
+      --content: #1e293b;
+      --border: #334155;
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-fg: #ffffff;
+      --chart-1: #60a5fa;
+      --chart-2: #34d399;
+      --chart-3: #fbbf24;
+      --chart-4: #f472b6;
+      --success: #22c55e;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    canvas { touch-action: none; display: block; }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    @media (min-width: 640px) {
+      .container { padding: 32px 24px 56px; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    @media (min-width: 640px) {
+      .card { padding: 26px; }
+    }
+
+    .subpanel {
+      background: var(--content);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+      margin: 0 0 4px;
+    }
+
+    h1 {
+      font-size: clamp(24px, 4vw, 32px);
+      line-height: 1.2;
+      margin: 10px 0 10px;
+      letter-spacing: -0.02em;
+    }
+    h2 {
+      font-size: clamp(18px, 2.5vw, 22px);
+      line-height: 1.25;
+      margin: 0;
+    }
+    h3 {
+      font-size: 15px;
+      margin: 0 0 12px;
+    }
+    p { margin: 0; }
+    .muted { color: var(--muted); }
+    .primary-text { color: var(--primary); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+    /* Hero */
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .hero-body {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-top: 8px;
+    }
+    @media (min-width: 700px) {
+      .hero-body {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--content);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      animation: floatSlow 3.4s ease-in-out infinite;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--content);
+      color: var(--fg);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 120ms ease, border-color 150ms ease, background-color 150ms ease, opacity 150ms ease;
+    }
+    .btn:hover { border-color: var(--primary); }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-fg);
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 9px; }
+
+    .row-between {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* 3D Lab Grid */
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      margin-top: 16px;
+    }
+    @media (min-width: 900px) {
+      .lab-grid { grid-template-columns: 7fr 5fr; }
+    }
+
+    .stage-wrap {
+      position: relative;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--content);
+      overflow: hidden;
+      min-height: 310px;
+    }
+    #torusCanvas {
+      width: 100%;
+      height: 340px;
+      cursor: grab;
+    }
+    #torusCanvas:active { cursor: grabbing; }
+    .stage-overlay {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .pill {
+      padding: 5px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .control-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .control-block + .control-block {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      gap: 8px;
+    }
+    .help-text { font-size: 12px; color: var(--muted); }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .checkbox-row input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Two-column Section */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+    @media (min-width: 860px) {
+      .two-col { grid-template-columns: 1fr 1fr; }
+    }
+    .flex-col-between {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    #sweepCanvas {
+      width: 100%;
+      height: 210px;
+    }
+    .sweep-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding-top: 12px;
+      margin-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .sweep-slider-wrap {
+      flex: 1;
+      min-width: 140px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+    @media (min-width: 640px) {
+      .stats-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .stat-card {
+      background: var(--content);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 12px;
+      text-align: center;
+    }
+    .stat-num {
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .stat-label {
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-top: 16px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+    th, td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    tr:last-child td { border-bottom: none; }
+    thead tr {
+      background: var(--content);
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .highlight-row {
+      background: var(--content);
+      font-weight: 600;
+    }
+
+    /* Examples Grid */
+    .examples-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    @media (min-width: 600px) {
+      .examples-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 900px) {
+      .examples-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .example-card {
+      text-align: left;
+      background: var(--content);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+      cursor: pointer;
+      color: var(--fg);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 150ms ease, transform 120ms ease;
+    }
+    .example-card:hover { border-color: var(--primary); }
+    .example-card:active { transform: scale(0.98); }
+    .example-card.active { border-color: var(--primary); }
+    .example-emoji { font-size: 24px; line-height: 1; }
+    .example-title { font-size: 14px; font-weight: 700; }
+    .mini-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: var(--primary-fg);
+    }
+
+    .detail-box {
+      margin-top: 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    /* Quiz */
+    .quiz-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    @media (min-width: 640px) {
+      .quiz-options { grid-template-columns: repeat(3, 1fr); }
+    }
+    .quiz-opt {
+      justify-content: flex-start;
+      text-align: left;
+      background: var(--card);
+      padding: 10px 12px;
+      font-weight: 500;
+    }
+    .quiz-opt.ok { border-color: var(--success); border-width: 2px; }
+    .quiz-opt.no { border-color: var(--error); border-width: 2px; }
+    .quiz-fb {
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      display: none;
+    }
+    .quiz-fb.show { display: block; }
+    .quiz-fb.ok { color: var(--success); }
+    .quiz-fb.no { color: var(--warning); }
+
+    .finish-banner {
+      margin-top: 16px;
+      border: 2px solid var(--success);
+      border-radius: 14px;
+      background: var(--content);
+      padding: 16px;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .finish-banner.show { display: flex; }
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <main class="container">
+    <!-- 1. Hero & Glückwunsch -->
+    <section class="card">
+      <div class="hero-top">
+        <div class="badge">
+          <span>🎉</span>
+          <span>Herzlichen Glückwunsch zum bestandenen Geometrie-Test!</span>
+        </div>
+        <button id="themeToggleBtn" type="button" class="btn btn-sm" aria-label="Farbschema wechseln">
+          🌙 Dunkelmodus
+        </button>
+      </div>
+
+      <div class="hero-body">
+        <div style="max-width: 650px;">
+          <h1>Entdecke einen besonderen Körper: Den <span class="primary-text">Torus</span></h1>
+          <p class="muted" style="font-size: 15px;">
+            Du kennst schon Würfel, Kugel, Zylinder und Kegel – super gemacht! Als kleine Belohnung wartet hier eine der spannendsten Körperformen der Mathematik auf dich: der <strong style="color: var(--fg);">Torus</strong>. Kurz gesagt ist das der schlaue Mathe-Name für einen <strong style="color: var(--fg);">Donut</strong> oder einen <strong style="color: var(--fg);">Schwimmring</strong>.
+          </p>
+        </div>
+        <div style="flex-shrink: 0;">
+          <button id="confettiBtn" type="button" class="btn btn-primary">
+            <span>🎊</span>
+            <span>Konfetti abfeuern!</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Interaktives 3D-Torus-Labor -->
+    <section class="card">
+      <div class="row-between">
+        <div>
+          <p class="eyebrow">Interaktives 3D-Labor</p>
+          <h2>Drehe, verforme und schneide den Torus auf!</h2>
+          <p class="muted" style="font-size: 14px; margin-top: 4px;">
+            Ziehe mit der Maus oder dem Finger direkt über den Körper, um ihn von allen Seiten anzuschauen.
+          </p>
+        </div>
+        <div class="btn-group">
+          <button id="toggleSpinBtn" type="button" class="btn btn-sm">⏸ Pause</button>
+          <button id="resetViewBtn" type="button" class="btn btn-sm">↺ Zurücksetzen</button>
+        </div>
+      </div>
+
+      <div class="btn-group" style="margin-top: 16px;" role="tablist" aria-label="Darstellungsart des Torus">
+        <button data-mode="geometry" class="btn mode-btn btn-primary">📐 Geometrie</button>
+        <button data-mode="donut" class="btn mode-btn">🍩 Donut</button>
+        <button data-mode="lifebuoy" class="btn mode-btn">🛟 Rettungsring</button>
+        <button data-mode="cutaway" class="btn mode-btn">✂️ Aufgeschnitten</button>
+        <button data-mode="wireframe" class="btn mode-btn">🕸️ Drahtgitter</button>
+      </div>
+
+      <div class="lab-grid">
+        <div class="stage-wrap">
+          <canvas id="torusCanvas"></canvas>
+          <div class="stage-overlay">
+            <span id="shapeTypeBadge" class="pill">Ringtorus (R &gt; r: echtes Loch in der Mitte)</span>
+            <span class="pill muted">👆 Ziehen zum Drehen</span>
+          </div>
+        </div>
+
+        <div class="controls-col">
+          <div class="subpanel">
+            <h3>Die zwei Radien eines Torus</h3>
+
+            <div class="control-block">
+              <div class="control-header">
+                <label for="majorRadius">Großer Radius <strong class="mono primary-text">R</strong> (Ring-Weite)</label>
+                <span id="majorVal" class="mono" style="font-weight: 700;">1.40</span>
+              </div>
+              <input id="majorRadius" type="range" min="0.50" max="2.10" step="0.05" value="1.40" />
+              <p class="help-text">Abstand vom Mittelpunkt des Lochs bis in die Mitte des Schlauchs.</p>
+            </div>
+
+            <div class="control-block">
+              <div class="control-header">
+                <label for="minorRadius">Kleiner Radius <strong class="mono" style="color: var(--chart-2);">r</strong> (Schlauch-Dicke)</label>
+                <span id="minorVal" class="mono" style="font-weight: 700;">0.55</span>
+              </div>
+              <input id="minorRadius" type="range" min="0.20" max="1.15" step="0.05" value="0.55" />
+              <p class="help-text">Wie dick der „Teig“ oder der „Reifen“ des Rings ist.</p>
+            </div>
+
+            <div class="control-block">
+              <label class="checkbox-row" for="showGuides">
+                <span>Drehachse &amp; Radien (<span class="mono">R</span>, <span class="mono">r</span>) einblenden</span>
+                <input id="showGuides" type="checkbox" />
+              </label>
+            </div>
+          </div>
+
+          <div class="subpanel">
+            <p class="eyebrow" id="modeTitle">Mathematischer Torus</p>
+            <p id="modeDesc" style="font-size: 14px;">
+              Die glatte Grundform eines Torus: keine einzige Ecke, keine einzige Kante – nur eine durchgehend gekrümmte Fläche.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Wie entsteht ein Torus? -->
+    <section class="two-col">
+      <div class="card flex-col-between">
+        <div>
+          <p class="eyebrow">Trick 1: Drehen (Rotationskörper)</p>
+          <h2>Wie ein Kreis zum Torus wird</h2>
+          <p class="muted" style="font-size: 14px; margin-top: 6px;">
+            Stell dir einen einzelnen Kreis vor, der neben einer unsichtbaren Stange (der <strong style="color: var(--fg);">Drehachse</strong>) schwebt. Wenn du diesen Kreis einmal ganz herum um die Stange drehst (<strong style="color: var(--fg);">360°</strong>), entsteht wie von Zauberhand ein Torus!
+          </p>
+        </div>
+
+        <div class="subpanel">
+          <canvas id="sweepCanvas"></canvas>
+          <div class="sweep-controls">
+            <button id="playSweepBtn" type="button" class="btn btn-primary btn-sm">▶ Drehung abspielen</button>
+            <div class="sweep-slider-wrap">
+              <input id="sweepSlider" type="range" min="10" max="360" step="5" value="240" />
+              <span id="sweepAngleVal" class="mono" style="font-size: 12px; font-weight: 700; min-width: 36px; text-align: right;">240°</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card flex-col-between">
+        <div>
+          <p class="eyebrow">Trick 2: Biegen</p>
+          <h2>Vom Zylinder zum Torus</h2>
+          <p class="muted" style="font-size: 14px; margin-top: 6px;">
+            Den <strong style="color: var(--fg);">Zylinder</strong> kennst du bestimmt schon aus deinem Test! Stell dir einen biegsamen Schlauch (wie eine Schwimmnudel) vor: Wenn du beide runden Enden zueinander biegst und zusammenklebst, verschwinden die beiden Kreiskanten – und du hast einen <strong style="color: var(--fg);">Torus</strong>!
+          </p>
+        </div>
+
+        <div class="subpanel" style="display: flex; align-items: center; justify-content: center; min-height: 210px;">
+          <svg viewBox="0 0 420 190" style="width: 100%; max-width: 420px; height: auto;" role="img" aria-label="Diagramm: Ein gerader Zylinder wird zu einem Ring-Torus gebogen">
+            <g transform="translate(16, 48)">
+              <rect x="18" y="16" width="84" height="52" rx="4" fill="var(--chart-1)" fill-opacity="0.22" stroke="var(--chart-1)" stroke-width="2.5" />
+              <ellipse cx="18" cy="42" rx="10" ry="26" fill="var(--chart-1)" fill-opacity="0.45" stroke="var(--chart-1)" stroke-width="2.5" />
+              <ellipse cx="102" cy="42" rx="10" ry="26" fill="var(--chart-1)" fill-opacity="0.25" stroke="var(--chart-1)" stroke-width="2.5" stroke-dasharray="4 3" />
+              <text x="60" y="96" text-anchor="middle" font-size="13" font-weight="600" fill="var(--fg)">1. Zylinder</text>
+              <text x="60" y="114" text-anchor="middle" font-size="12" fill="var(--muted)">gerades Rohr</text>
+            </g>
+
+            <g transform="translate(136, 84)">
+              <path d="M 4 6 L 24 6 M 18 0 L 25 6 L 18 12" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+
+            <g transform="translate(172, 42)">
+              <path d="M 22 68 A 36 36 0 1 1 82 68" fill="none" stroke="var(--chart-3)" stroke-width="22" stroke-linecap="butt" stroke-opacity="0.3" />
+              <path d="M 11 72 A 47 47 0 1 1 93 72" fill="none" stroke="var(--chart-3)" stroke-width="2.5" />
+              <path d="M 33 64 A 25 25 0 1 1 71 64" fill="none" stroke="var(--chart-3)" stroke-width="2.5" />
+              <ellipse cx="22" cy="68" rx="11" ry="6" transform="rotate(-35 22 68)" fill="var(--chart-3)" fill-opacity="0.55" stroke="var(--chart-3)" stroke-width="2" />
+              <ellipse cx="82" cy="68" rx="11" ry="6" transform="rotate(35 82 68)" fill="var(--chart-3)" fill-opacity="0.55" stroke="var(--chart-3)" stroke-width="2" />
+              <text x="52" y="102" text-anchor="middle" font-size="13" font-weight="600" fill="var(--fg)">2. Biegen</text>
+              <text x="52" y="120" text-anchor="middle" font-size="12" fill="var(--muted)">Enden verbinden</text>
+            </g>
+
+            <g transform="translate(278, 84)">
+              <path d="M 4 6 L 24 6 M 18 0 L 25 6 L 18 12" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+
+            <g transform="translate(310, 42)">
+              <circle cx="48" cy="48" r="34" fill="none" stroke="var(--primary)" stroke-width="22" stroke-opacity="0.28" />
+              <circle cx="48" cy="48" r="45" fill="none" stroke="var(--primary)" stroke-width="2.5" />
+              <circle cx="48" cy="48" r="23" fill="none" stroke="var(--primary)" stroke-width="2.5" />
+              <circle cx="48" cy="48" r="34" fill="none" stroke="var(--primary)" stroke-width="1.5" stroke-dasharray="4 4" stroke-opacity="0.7" />
+              <text x="48" y="102" text-anchor="middle" font-size="13" font-weight="700" fill="var(--primary)">3. Torus!</text>
+              <text x="48" y="120" text-anchor="middle" font-size="12" fill="var(--muted)">geschlossener Ring</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="subpanel" style="font-size: 13px; padding: 12px 14px;">
+          💡 <strong>Wort-Herkunft:</strong> <span class="muted">Das Wort <em>Torus</em> kommt aus dem Lateinischen und bedeutet „Wulst“, „Knoten“ oder „Ringkissen“.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Steckbrief -->
+    <section class="card">
+      <p class="eyebrow">Geometrie-Steckbrief</p>
+      <h2>Ecken, Kanten und Flächen – der Vergleich</h2>
+      <p class="muted" style="font-size: 14px; margin-top: 4px;">
+        Genau wie bei den Körpern aus deinem Test können wir beim Torus die Eigenschaften zählen:
+      </p>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-num mono primary-text">0</div>
+          <div class="stat-label">Ecken</div>
+          <div class="help-text">nirgends spitz</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num mono" style="color: var(--chart-2);">0</div>
+          <div class="stat-label">Kanten</div>
+          <div class="help-text">überall weich rund</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num mono" style="color: var(--chart-3);">1</div>
+          <div class="stat-label">Fläche</div>
+          <div class="help-text">durchgehend gekrümmt</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num mono" style="color: var(--chart-4);">1</div>
+          <div class="stat-label">Loch</div>
+          <div class="help-text">das Markenzeichen!</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Körperform</th>
+              <th>Ecken</th>
+              <th>Kanten</th>
+              <th>Flächen</th>
+              <th>Besonderheit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>🧊 Würfel</strong></td>
+              <td class="mono">8</td>
+              <td class="mono">12</td>
+              <td>6 (alle eben)</td>
+              <td class="muted">Alle Kanten sind gleich lang</td>
+            </tr>
+            <tr>
+              <td><strong>🥫 Zylinder</strong></td>
+              <td class="mono">0</td>
+              <td class="mono">2</td>
+              <td>3 (2 Kreise + 1 Mantel)</td>
+              <td class="muted">Kann rollen und stehen</td>
+            </tr>
+            <tr>
+              <td><strong>⚽ Kugel</strong></td>
+              <td class="mono">0</td>
+              <td class="mono">0</td>
+              <td>1 (gekrümmt)</td>
+              <td class="muted">Kein Loch, überall gleich gewölbt</td>
+            </tr>
+            <tr class="highlight-row">
+              <td class="primary-text"><strong>🍩 Torus</strong></td>
+              <td class="mono">0</td>
+              <td class="mono">0</td>
+              <td>1 (gekrümmt)</td>
+              <td>Wie eine Kugel, aber mit einem Loch in der Mitte!</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. Alltag -->
+    <section class="card">
+      <p class="eyebrow">Torus-Detektiv</p>
+      <h2>Wo verstecken sich Tori im Alltag?</h2>
+      <p class="muted" style="font-size: 14px; margin-top: 4px;">
+        (Die Mehrzahl von Torus heißt übrigens <strong style="color: var(--fg);">Tori</strong>!) Klicke auf eine Karte, um das Geheimnis dahinter zu entdecken.
+      </p>
+
+      <div class="examples-grid">
+        <button type="button" data-example="donut" class="example-card">
+          <span class="example-emoji">🍩</span>
+          <span class="example-title">Donut &amp; Bagel</span>
+          <span class="help-text">Der leckerste Torus der Welt! Auch Brezeln haben Löcher – sogar drei, das wäre ein „3-fach-Torus“.</span>
+        </button>
+
+        <button type="button" data-example="ring" class="example-card">
+          <span class="example-emoji">🛟</span>
+          <span class="example-title">Schwimm- &amp; Rettungsring</span>
+          <span class="help-text">Im Schwimmbad oder am Meer: Du steckst genau in dem Loch in der Mitte des Torus!</span>
+        </button>
+
+        <button type="button" data-example="tire" class="example-card">
+          <span class="example-emoji">🚲</span>
+          <span class="example-title">Fahrradschlauch &amp; Reifen</span>
+          <span class="help-text">Ein aufgepumpter Fahrradschlauch ist ein fast perfekter Ringtorus mit großem Radius R und kleinem r.</span>
+        </button>
+
+        <button type="button" data-example="mug" class="example-card active">
+          <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+            <span class="example-emoji">☕</span>
+            <span class="mini-tag">Mathe-Geheimnis!</span>
+          </div>
+          <span class="example-title">Eine Tasse mit Henkel</span>
+          <span class="help-text">Verrückt, aber wahr: Aus Knete kannst du eine Tasse zu einem Donut kneten, ohne ein Loch zu reißen!</span>
+        </button>
+      </div>
+
+      <div class="subpanel detail-box">
+        <span id="detailIcon" style="font-size: 22px; flex-shrink: 0;">☕</span>
+        <div>
+          <p id="detailTitle" style="font-size: 14px; font-weight: 700; margin-bottom: 4px;">Warum ist eine Kaffeetasse für Mathematiker ein Torus?</p>
+          <p id="detailText" class="muted" style="font-size: 13.5px;">
+            In einem besonderen Teil der Mathematik (der Topologie) tut man so, als wären alle Körper aus weicher Knete. Man darf sie drücken und ziehen, aber nichts abreißen oder zusammenkleben. Weil die Tasse durch den Henkel genau ein Loch hat – genau wie ein Donut –, kann man die Tasse Stück für Stück flachdrücken, bis nur noch der Ring um das Henkel-Loch übrig bleibt: ein Torus!
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Quiz -->
+    <section class="card">
+      <div class="row-between">
+        <div>
+          <p class="eyebrow">Mini-Challenge</p>
+          <h2>Bist du bereit für das Mini-Torus-Quiz?</h2>
+        </div>
+        <span id="quizScoreBadge" class="pill">0 / 3 richtig</span>
+      </div>
+
+      <div id="quizContainer" class="quiz-list"></div>
+
+      <div id="quizFinishBanner" class="finish-banner">
+        <div>
+          <p style="font-size: 15px; font-weight: 700;">🏆 Fantastisch! Du bist jetzt offiziell eine Torus-Expertin!</p>
+          <p class="muted" style="font-size: 13px; margin-top: 2px;">Erst der bestandene Geometrie-Test und jetzt auch noch alle Torus-Fragen gelöst – mega stark!</p>
+        </div>
+        <button id="quizCelebrateBtn" type="button" class="btn btn-primary">🎉 Nochmal feiern!</button>
+      </div>
+    </section>
+
+    <footer>Interaktive Geometrie-Entdeckung – läuft komplett im Browser ohne Cookies oder Tracking.</footer>
+  </main>
+
+  <script>
+    (function () {
+      // =====================================================
+      // Theme Toggle & System Preference
+      // =====================================================
+      const root = document.documentElement;
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      let isDark = prefersDark;
+
+      function applyTheme() {
+        root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        themeToggleBtn.textContent = isDark ? '☀️ Hellmodus' : '🌙 Dunkelmodus';
+      }
+      applyTheme();
+
+      function getThemeColors() {
+        const s = getComputedStyle(root);
+        return {
+          isLight: !isDark,
+          fg: s.getPropertyValue('--fg').trim(),
+          muted: s.getPropertyValue('--muted').trim(),
+          primary: s.getPropertyValue('--primary').trim()
+        };
+      }
+
+      // =====================================================
+      // Confetti System
+      // =====================================================
+      const confettiCanvas = document.getElementById('confettiCanvas');
+      const confettiCtx = confettiCanvas.getContext('2d');
+      let confettiParticles = [];
+      let confettiAnim = null;
+
+      function resizeConfetti() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        confettiCanvas.width = window.innerWidth * dpr;
+        confettiCanvas.height = window.innerHeight * dpr;
+        confettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeConfetti);
+      resizeConfetti();
+
+      function launchConfetti(count = 90) {
+        const colors = ['#f43f5e', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6'];
+        const w = window.innerWidth;
+        for (let i = 0; i < count; i++) {
+          confettiParticles.push({
+            x: w * (0.2 + Math.random() * 0.6),
+            y: -10 - Math.random() * 60,
+            vx: (Math.random() - 0.5) * 8,
+            vy: 2.5 + Math.random() * 5,
+            size: 5 + Math.random() * 6,
+            color: colors[i % colors.length],
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.25,
+            life: 140 + Math.random() * 70
+          });
+        }
+        if (!confettiAnim) animateConfetti();
+      }
+
+      function animateConfetti() {
+        confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        confettiParticles = confettiParticles.filter(p => p.life > 0 && p.y < window.innerHeight + 30);
+        for (const p of confettiParticles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.08;
+          p.vx *= 0.992;
+          p.rot += p.vrot;
+          p.life--;
+          confettiCtx.save();
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate(p.rot);
+          confettiCtx.globalAlpha = Math.min(1, p.life / 35);
+          confettiCtx.fillStyle = p.color;
+          confettiCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
+          confettiCtx.restore();
+        }
+        if (confettiParticles.length > 0) {
+          confettiAnim = requestAnimationFrame(animateConfetti);
+        } else {
+          confettiAnim = null;
+          confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        }
+      }
+
+      document.getElementById('confettiBtn').addEventListener('click', () => launchConfetti(110));
+      setTimeout(() => launchConfetti(55), 350);
+
+      // =====================================================
+      // 3D Torus Software Renderer
+      // =====================================================
+      const torusCanvas = document.getElementById('torusCanvas');
+      const ctx = torusCanvas.getContext('2d');
+
+      const state = {
+        mode: 'geometry',
+        R: 1.40,
+        r: 0.55,
+        rotX: 0.55,
+        rotY: 0.35,
+        autoSpin: true,
+        showGuides: false,
+        dragging: false,
+        lastX: 0,
+        lastY: 0,
+        dpr: 1,
+        width: 500,
+        height: 340
+      };
+
+      const sprinkles = [];
+      const sprinklePalette = ['#fb7185', '#fde047', '#38bdf8', '#4ade80', '#ffffff', '#c084fc'];
+      for (let i = 0; i < 95; i++) {
+        const u = ((i * 2.39996) % (Math.PI * 2));
+        const v = 0.48 + ((i * 1.61803) % 1) * (Math.PI - 0.96);
+        sprinkles.push({
+          u,
+          v,
+          du: (Math.sin(i * 7.1) > 0 ? 1 : -1) * 0.055,
+          dv: Math.cos(i * 3.7) * 0.14,
+          color: sprinklePalette[i % sprinklePalette.length]
+        });
+      }
+
+      function resizeTorusCanvas() {
+        const rect = torusCanvas.getBoundingClientRect();
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        state.width = Math.max(240, Math.floor(rect.width));
+        state.height = Math.max(240, Math.floor(rect.height));
+        torusCanvas.width = state.width * state.dpr;
+        torusCanvas.height = state.height * state.dpr;
+      }
+
+      const ro1 = new ResizeObserver(() => {
+        resizeTorusCanvas();
+        drawTorus();
+      });
+      ro1.observe(torusCanvas);
+      resizeTorusCanvas();
+
+      function rotatePoint(x, y, z, rx, ry) {
+        const cosY = Math.cos(ry), sinY = Math.sin(ry);
+        const x1 = x * cosY + z * sinY;
+        const z1 = -x * sinY + z * cosY;
+
+        const cosX = Math.cos(rx), sinX = Math.sin(rx);
+        const y2 = y * cosX - z1 * sinX;
+        const z2 = y * sinX + z1 * cosX;
+
+        return { x: x1, y: y2, z: z2 };
+      }
+
+      function projectPoint(p, scale, cx, cy) {
+        const camDist = 6.2;
+        const factor = camDist / (camDist - p.z);
+        return {
+          x: cx + p.x * scale * factor,
+          y: cy - p.y * scale * factor,
+          z: p.z,
+          factor
+        };
+      }
+
+      function torusPoint(R, r, u, v) {
+        const cosV = Math.cos(v), sinV = Math.sin(v);
+        const cosU = Math.cos(u), sinU = Math.sin(u);
+        const ring = R + r * cosV;
+        return {
+          x: ring * cosU,
+          y: r * sinV,
+          z: ring * sinU,
+          nx: cosV * cosU,
+          ny: sinV,
+          nz: cosV * sinU
+        };
+      }
+
+      function shadeRGB(base, diff, spec) {
+        const ambient = 0.34;
+        const light = Math.min(1.15, ambient + diff * 0.72);
+        const r = Math.min(255, Math.round(base[0] * light + spec * 255));
+        const g = Math.min(255, Math.round(base[1] * light + spec * 255));
+        const b = Math.min(255, Math.round(base[2] * light + spec * 255));
+        return `rgb(${r},${g},${b})`;
+      }
+
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '').trim();
+        if (clean.length === 6) {
+          return [
+            parseInt(clean.slice(0, 2), 16),
+            parseInt(clean.slice(2, 4), 16),
+            parseInt(clean.slice(4, 6), 16)
+          ];
+        }
+        return [59, 130, 246];
+      }
+
+      function drawTorus() {
+        const theme = getThemeColors();
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+        ctx.clearRect(0, 0, state.width, state.height);
+
+        const cx = state.width / 2;
+        const cy = state.height / 2 - 4;
+        const minDim = Math.min(state.width, state.height);
+        const maxExtent = Math.max(1.8, state.R + state.r);
+        const scale = (minDim * 0.36) / (maxExtent / 1.95);
+
+        const uSteps = state.mode === 'wireframe' ? 30 : 42;
+        const vSteps = state.mode === 'wireframe' ? 18 : 22;
+        const uMax = state.mode === 'cutaway' ? Math.PI * 1.5 : Math.PI * 2;
+        const lx = -0.45, ly = 0.72, lz = 0.53;
+
+        const quads = [];
+        const grid = [];
+
+        for (let i = 0; i <= uSteps; i++) {
+          const u = (i / uSteps) * uMax;
+          const row = [];
+          for (let j = 0; j <= vSteps; j++) {
+            const v = (j / vSteps) * Math.PI * 2;
+            const pt = torusPoint(state.R, state.r, u, v);
+            const rp = rotatePoint(pt.x, pt.y, pt.z, state.rotX, state.rotY);
+            const rn = rotatePoint(pt.nx, pt.ny, pt.nz, state.rotX, state.rotY);
+            const pp = projectPoint(rp, scale, cx, cy);
+            row.push({ u, v, rp, rn, pp });
+          }
+          grid.push(row);
+        }
+
+        const primaryRgb = hexToRgb(theme.primary);
+
+        for (let i = 0; i < uSteps; i++) {
+          for (let j = 0; j < vSteps; j++) {
+            const p00 = grid[i][j];
+            const p10 = grid[i + 1][j];
+            const p11 = grid[i + 1][j + 1];
+            const p01 = grid[i][j + 1];
+
+            const avgZ = (p00.rp.z + p10.rp.z + p11.rp.z + p01.rp.z) * 0.25;
+            const nx = (p00.rn.x + p10.rn.x + p11.rn.x + p01.rn.x) * 0.25;
+            const ny = (p00.rn.y + p10.rn.y + p11.rn.y + p01.rn.y) * 0.25;
+            const nz = (p00.rn.z + p10.rn.z + p11.rn.z + p01.rn.z) * 0.25;
+
+            const nLen = Math.hypot(nx, ny, nz) || 1;
+            const unx = nx / nLen, uny = ny / nLen, unz = nz / nLen;
+
+            if (state.mode !== 'wireframe' && state.mode !== 'cutaway' && state.R >= state.r && unz < -0.25) {
+              continue;
+            }
+
+            const facing = unz >= 0 ? 1 : -1;
+            const dot = Math.max(0, (unx * lx + uny * ly + unz * lz) * facing);
+            const hx = lx, hy = ly, hz = lz + 1;
+            const hLen = Math.hypot(hx, hy, hz);
+            const specDot = Math.max(0, (unx * (hx / hLen) + uny * (hy / hLen) + unz * (hz / hLen)) * facing);
+
+            const uMid = (p00.u + p10.u) * 0.5;
+            const vMid = (p00.v + p01.v) * 0.5;
+
+            let fill = '';
+            let stroke = '';
+
+            if (state.mode === 'wireframe') {
+              const alpha = 0.22 + Math.max(0, (avgZ + 2.5) / 5) * 0.65;
+              stroke = theme.isLight
+                ? `rgba(37, 99, 235, ${alpha.toFixed(2)})`
+                : `rgba(96, 165, 250, ${alpha.toFixed(2)})`;
+              fill = 'none';
+            } else if (state.mode === 'donut') {
+              const dripWave = 0.22 * Math.sin(uMid * 7) + 0.1 * Math.cos(uMid * 13);
+              const isFrosting = Math.sin(vMid) > (0.05 + dripWave);
+              if (isFrosting) {
+                fill = shadeRGB([236, 98, 152], dot, Math.pow(specDot, 22) * 0.48);
+              } else {
+                fill = shadeRGB([224, 158, 86], dot, Math.pow(specDot, 14) * 0.12);
+              }
+              stroke = fill;
+            } else if (state.mode === 'lifebuoy') {
+              const stripeIdx = Math.floor((uMid / (Math.PI * 2)) * 8) % 2;
+              const base = stripeIdx === 0 ? [225, 52, 52] : [245, 245, 247];
+              fill = shadeRGB(base, dot, Math.pow(specDot, 18) * 0.28);
+              stroke = fill;
+            } else if (state.mode === 'cutaway') {
+              const base = facing > 0 ? [79, 134, 247] : [45, 76, 150];
+              fill = shadeRGB(base, dot, Math.pow(specDot, 18) * 0.26);
+              stroke = fill;
+            } else {
+              const isBand = (i % 6 === 0) || (j % 5 === 0);
+              fill = shadeRGB(primaryRgb, dot, Math.pow(specDot, 20) * 0.30);
+              stroke = isBand
+                ? (theme.isLight ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.20)')
+                : fill;
+            }
+
+            quads.push({
+              pts: [p00.pp, p10.pp, p11.pp, p01.pp],
+              z: avgZ,
+              fill,
+              stroke,
+              lineWidth: state.mode === 'wireframe' ? 1.1 : 0.75
+            });
+          }
+        }
+
+        if (state.mode === 'cutaway') {
+          for (const uCap of [0, uMax]) {
+            const capPts = [];
+            let zSum = 0;
+            const capCenter3D = rotatePoint(state.R * Math.cos(uCap), 0, state.R * Math.sin(uCap), state.rotX, state.rotY);
+            const capCenter2D = projectPoint(capCenter3D, scale, cx, cy);
+            for (let j = 0; j < vSteps; j++) {
+              const v = (j / vSteps) * Math.PI * 2;
+              const pt = torusPoint(state.R, state.r, uCap, v);
+              const rp = rotatePoint(pt.x, pt.y, pt.z, state.rotX, state.rotY);
+              zSum += rp.z;
+              capPts.push(projectPoint(rp, scale, cx, cy));
+            }
+            quads.push({
+              pts: capPts,
+              z: (zSum / vSteps) + 0.04,
+              fill: '#f59e0b',
+              stroke: '#fef3c7',
+              lineWidth: 2,
+              isCap: true,
+              capCenter: capCenter2D,
+              capEdge: capPts[0]
+            });
+          }
+        }
+
+        if (state.mode === 'donut') {
+          for (const sp of sprinkles) {
+            const p1 = torusPoint(state.R, state.r + 0.02, sp.u - sp.du, sp.v - sp.dv);
+            const p2 = torusPoint(state.R, state.r + 0.02, sp.u + sp.du, sp.v + sp.dv);
+            const rn = rotatePoint(p1.nx, p1.ny, p1.nz, state.rotX, state.rotY);
+            if (rn.z > 0.12) {
+              const rp1 = rotatePoint(p1.x, p1.y, p1.z, state.rotX, state.rotY);
+              const rp2 = rotatePoint(p2.x, p2.y, p2.z, state.rotX, state.rotY);
+              quads.push({
+                isSprinkle: true,
+                pp1: projectPoint(rp1, scale, cx, cy),
+                pp2: projectPoint(rp2, scale, cx, cy),
+                color: sp.color,
+                z: (rp1.z + rp2.z) * 0.5 + 0.03
+              });
+            }
+          }
+        }
+
+        quads.sort((a, b) => a.z - b.z);
+
+        if (state.showGuides) {
+          drawAxisLine(scale, cx, cy, theme);
+        }
+
+        for (const q of quads) {
+          if (q.isSprinkle) {
+            ctx.beginPath();
+            ctx.moveTo(q.pp1.x, q.pp1.y);
+            ctx.lineTo(q.pp2.x, q.pp2.y);
+            ctx.strokeStyle = q.color;
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+            continue;
+          }
+          ctx.beginPath();
+          ctx.moveTo(q.pts[0].x, q.pts[0].y);
+          for (let k = 1; k < q.pts.length; k++) ctx.lineTo(q.pts[k].x, q.pts[k].y);
+          ctx.closePath();
+          if (q.fill !== 'none') {
+            ctx.fillStyle = q.fill;
+            ctx.fill();
+          }
+          if (q.stroke) {
+            ctx.strokeStyle = q.stroke;
+            ctx.lineWidth = q.lineWidth;
+            ctx.stroke();
+          }
+          if (q.isCap && q.capCenter && q.capEdge) {
+            ctx.beginPath();
+            ctx.moveTo(q.capCenter.x, q.capCenter.y);
+            ctx.lineTo(q.capEdge.x, q.capEdge.y);
+            ctx.strokeStyle = '#18181b';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(q.capCenter.x, q.capCenter.y, 3, 0, Math.PI * 2);
+            ctx.fillStyle = '#18181b';
+            ctx.fill();
+          }
+        }
+
+        if (state.showGuides) {
+          drawGuidesOverlay(scale, cx, cy, theme);
+        }
+      }
+
+      function drawAxisLine(scale, cx, cy, theme) {
+        const top = projectPoint(rotatePoint(0, 1.85, 0, state.rotX, state.rotY), scale, cx, cy);
+        const bot = projectPoint(rotatePoint(0, -1.85, 0, state.rotX, state.rotY), scale, cx, cy);
+        ctx.save();
+        ctx.beginPath();
+        ctx.setLineDash([6, 5]);
+        ctx.moveTo(top.x, top.y);
+        ctx.lineTo(bot.x, bot.y);
+        ctx.strokeStyle = theme.muted;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawLabelPill(x, y, text, color) {
+        ctx.save();
+        ctx.font = '700 13px ui-monospace, monospace';
+        const w = ctx.measureText(text).width + 12;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x - w / 2, y - 10, w, 20, 6);
+        else ctx.rect(x - w / 2, y - 10, w, 20);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x, y);
+        ctx.restore();
+      }
+
+      function drawGuidesOverlay(scale, cx, cy, theme) {
+        const top = projectPoint(rotatePoint(0, 1.9, 0, state.rotX, state.rotY), scale, cx, cy);
+        ctx.save();
+        ctx.font = '600 12px system-ui, sans-serif';
+        ctx.fillStyle = theme.fg;
+        ctx.fillText('Drehachse', top.x + 8, top.y + 4);
+
+        const origin = projectPoint(rotatePoint(0, 0, 0, state.rotX, state.rotY), scale, cx, cy);
+        const tubeCenter = projectPoint(rotatePoint(state.R, 0, 0, state.rotX, state.rotY), scale, cx, cy);
+        const tubeTop = projectPoint(rotatePoint(state.R, state.r, 0, state.rotX, state.rotY), scale, cx, cy);
+
+        ctx.beginPath();
+        for (let k = 0; k <= 36; k++) {
+          const v = (k / 36) * Math.PI * 2;
+          const pt = torusPoint(state.R, state.r, 0, v);
+          const pp = projectPoint(rotatePoint(pt.x, pt.y, pt.z, state.rotX, state.rotY), scale, cx, cy);
+          if (k === 0) ctx.moveTo(pp.x, pp.y);
+          else ctx.lineTo(pp.x, pp.y);
+        }
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(origin.x, origin.y);
+        ctx.lineTo(tubeCenter.x, tubeCenter.y);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(tubeCenter.x, tubeCenter.y);
+        ctx.lineTo(tubeTop.x, tubeTop.y);
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        for (const p of [origin, tubeCenter]) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = '#f59e0b';
+          ctx.fill();
+        }
+
+        drawLabelPill((origin.x + tubeCenter.x) / 2, (origin.y + tubeCenter.y) / 2 - 12, 'R', '#f59e0b');
+        drawLabelPill((tubeCenter.x + tubeTop.x) / 2 + 12, (tubeCenter.y + tubeTop.y) / 2, 'r', '#10b981');
+        ctx.restore();
+      }
+
+      torusCanvas.addEventListener('pointerdown', (e) => {
+        state.dragging = true;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+        torusCanvas.setPointerCapture(e.pointerId);
+      });
+      torusCanvas.addEventListener('pointermove', (e) => {
+        if (!state.dragging) return;
+        const dx = e.clientX - state.lastX;
+        const dy = e.clientY - state.lastY;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+        state.rotY += dx * 0.011;
+        state.rotX = Math.max(-1.45, Math.min(1.45, state.rotX + dy * 0.011));
+        drawTorus();
+      });
+      function endDrag() { state.dragging = false; }
+      torusCanvas.addEventListener('pointerup', endDrag);
+      torusCanvas.addEventListener('pointercancel', endDrag);
+
+      let lastTime = 0;
+      function tick(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min(0.05, (ts - lastTime) / 1000);
+        lastTime = ts;
+        if (state.autoSpin && !state.dragging) {
+          state.rotY += dt * 0.45;
+          drawTorus();
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+
+      const majorSlider = document.getElementById('majorRadius');
+      const minorSlider = document.getElementById('minorRadius');
+      const majorVal = document.getElementById('majorVal');
+      const minorVal = document.getElementById('minorVal');
+      const showGuidesCb = document.getElementById('showGuides');
+      const shapeTypeBadge = document.getElementById('shapeTypeBadge');
+      const modeTitle = document.getElementById('modeTitle');
+      const modeDesc = document.getElementById('modeDesc');
+
+      const modeInfo = {
+        geometry: {
+          title: 'Mathematischer Torus',
+          text: 'Die glatte Grundform eines Torus: keine einzige Ecke, keine einzige Kante – nur eine durchgehend gekrümmte Fläche.'
+        },
+        donut: {
+          title: 'Leckerer Donut-Torus',
+          text: 'Mit Glasur und Streuseln! Genau diese Form nennen Mathematiker weltweit „Torus“.'
+        },
+        lifebuoy: {
+          title: 'Rettungsring-Torus',
+          text: 'Rot-weiß gestreift: Wenn du genau hinschaust, siehst du, wie sich die runden Ringe um das Loch reihen.'
+        },
+        cutaway: {
+          title: 'Aufgeschnittener Torus',
+          text: 'Schau dir die gelben Schnittflächen an: Egal wo du einen Torus gerade durchschneidest – es entsteht immer ein perfekter Kreis mit dem Radius r!'
+        },
+        wireframe: {
+          title: 'Drahtgitter-Blick',
+          text: 'Hier siehst du das unsichtbare Skelett: Der ganze Torus besteht aus lauter aneinander gereihten Kreisen!'
+        }
+      };
+
+      function updateStatusText() {
+        const diff = state.R - state.r;
+        if (diff > 0.08) shapeTypeBadge.textContent = 'Ringtorus (R > r: echtes Loch in der Mitte)';
+        else if (Math.abs(diff) <= 0.08) shapeTypeBadge.textContent = 'Horntorus (R ≈ r: das Loch berührt sich im Punkt!)';
+        else shapeTypeBadge.textContent = 'Spindeltorus (R < r: dick wie ein Apfel!)';
+
+        const info = modeInfo[state.mode];
+        modeTitle.textContent = info.title;
+        if (diff <= 0.08 && state.mode === 'geometry') {
+          modeDesc.textContent = diff < -0.08
+            ? 'Cooles Experiment! Weil der Schlauch-Radius r jetzt größer ist als R, schließt sich das Loch komplett – diese Form heißt Spindeltorus.'
+            : 'Spannender Grenzfall! Wenn R und r genau gleich groß sind, schrumpft das Loch auf einen einzigen Punkt zusammen – das heißt Horntorus.';
+        } else {
+          modeDesc.textContent = info.text;
+        }
+      }
+
+      const modeBtns = document.querySelectorAll('.mode-btn');
+      function updateModeButtons() {
+        modeBtns.forEach(btn => {
+          btn.classList.toggle('btn-primary', btn.dataset.mode === state.mode);
+        });
+      }
+
+      modeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mode = btn.dataset.mode;
+          updateModeButtons();
+          updateStatusText();
+          drawTorus();
+        });
+      });
+
+      majorSlider.addEventListener('input', () => {
+        state.R = parseFloat(majorSlider.value);
+        majorVal.textContent = state.R.toFixed(2);
+        updateStatusText();
+        drawTorus();
+      });
+
+      minorSlider.addEventListener('input', () => {
+        state.r = parseFloat(minorSlider.value);
+        minorVal.textContent = state.r.toFixed(2);
+        updateStatusText();
+        drawTorus();
+      });
+
+      showGuidesCb.addEventListener('change', () => {
+        state.showGuides = showGuidesCb.checked;
+        drawTorus();
+      });
+
+      const toggleSpinBtn = document.getElementById('toggleSpinBtn');
+      toggleSpinBtn.addEventListener('click', () => {
+        state.autoSpin = !state.autoSpin;
+        toggleSpinBtn.textContent = state.autoSpin ? '⏸ Pause' : '▶ Drehen';
+      });
+
+      document.getElementById('resetViewBtn').addEventListener('click', () => {
+        state.R = 1.40;
+        state.r = 0.55;
+        state.rotX = 0.55;
+        state.rotY = 0.35;
+        state.mode = 'geometry';
+        state.showGuides = false;
+        majorSlider.value = '1.40';
+        minorSlider.value = '0.55';
+        majorVal.textContent = '1.40';
+        minorVal.textContent = '0.55';
+        showGuidesCb.checked = false;
+        updateModeButtons();
+        updateStatusText();
+        drawTorus();
+      });
+
+      // =====================================================
+      // Section 3: Circle Revolution (Sweep) Canvas
+      // =====================================================
+      const sweepCanvas = document.getElementById('sweepCanvas');
+      const sctx = sweepCanvas.getContext('2d');
+      const sweepSlider = document.getElementById('sweepSlider');
+      const sweepAngleVal = document.getElementById('sweepAngleVal');
+      const playSweepBtn = document.getElementById('playSweepBtn');
+
+      let sweepDeg = 240;
+      let sweepPlaying = false;
+      let sweepWidth = 360;
+      let sweepHeight = 210;
+      let sweepDpr = 1;
+
+      function resizeSweepCanvas() {
+        const rect = sweepCanvas.getBoundingClientRect();
+        sweepDpr = Math.min(window.devicePixelRatio || 1, 2);
+        sweepWidth = Math.max(220, Math.floor(rect.width));
+        sweepHeight = Math.max(180, Math.floor(rect.height));
+        sweepCanvas.width = sweepWidth * sweepDpr;
+        sweepCanvas.height = sweepHeight * sweepDpr;
+      }
+
+      const ro2 = new ResizeObserver(() => {
+        resizeSweepCanvas();
+        drawSweep();
+      });
+      ro2.observe(sweepCanvas);
+      resizeSweepCanvas();
+
+      function drawSweep() {
+        const theme = getThemeColors();
+        sctx.setTransform(sweepDpr, 0, 0, sweepDpr, 0, 0);
+        sctx.clearRect(0, 0, sweepWidth, sweepHeight);
+
+        const cx = sweepWidth / 2;
+        const cy = sweepHeight / 2 + 4;
+        const scale = Math.min(sweepWidth, sweepHeight) * 0.25;
+        const rx = 0.62, ry = 0.25, R = 1.35, r = 0.45;
+        const maxU = (sweepDeg / 180) * Math.PI;
+
+        const axTop = projectPoint(rotatePoint(0, 1.35, 0, rx, ry), scale, cx, cy);
+        const axBot = projectPoint(rotatePoint(0, -1.25, 0, rx, ry), scale, cx, cy);
+        sctx.save();
+        sctx.beginPath();
+        sctx.setLineDash([5, 4]);
+        sctx.moveTo(axTop.x, axTop.y);
+        sctx.lineTo(axBot.x, axBot.y);
+        sctx.strokeStyle = theme.muted;
+        sctx.lineWidth = 2;
+        sctx.stroke();
+        sctx.font = '600 12px system-ui, sans-serif';
+        sctx.fillStyle = theme.muted;
+        sctx.fillText('Drehachse', axTop.x + 8, axTop.y + 4);
+        sctx.restore();
+
+        const ringCount = Math.max(2, Math.floor(sweepDeg / 12));
+        for (let i = 0; i <= ringCount; i++) {
+          const u = (i / ringCount) * maxU;
+          const isLast = i === ringCount;
+          const isFirst = i === 0;
+          sctx.beginPath();
+          for (let j = 0; j <= 28; j++) {
+            const v = (j / 28) * Math.PI * 2;
+            const pt = torusPoint(R, r, u, v);
+            const pp = projectPoint(rotatePoint(pt.x, pt.y, pt.z, rx, ry), scale, cx, cy);
+            if (j === 0) sctx.moveTo(pp.x, pp.y);
+            else sctx.lineTo(pp.x, pp.y);
+          }
+          sctx.closePath();
+          if (isLast) {
+            sctx.fillStyle = 'rgba(16, 185, 129, 0.35)';
+            sctx.fill();
+            sctx.strokeStyle = '#10b981';
+            sctx.lineWidth = 2.6;
+          } else if (isFirst) {
+            sctx.strokeStyle = theme.primary;
+            sctx.lineWidth = 2;
+          } else {
+            sctx.strokeStyle = theme.isLight ? 'rgba(37, 99, 235, 0.32)' : 'rgba(96, 165, 250, 0.36)';
+            sctx.lineWidth = 1.2;
+          }
+          sctx.stroke();
+        }
+
+        sctx.beginPath();
+        const pathSteps = Math.max(8, Math.floor(sweepDeg / 5));
+        for (let k = 0; k <= pathSteps; k++) {
+          const u = (k / pathSteps) * maxU;
+          const pp = projectPoint(rotatePoint(R * Math.cos(u), 0, R * Math.sin(u), rx, ry), scale, cx, cy);
+          if (k === 0) sctx.moveTo(pp.x, pp.y);
+          else sctx.lineTo(pp.x, pp.y);
+        }
+        sctx.strokeStyle = '#f59e0b';
+        sctx.lineWidth = 2.2;
+        sctx.stroke();
+      }
+
+      sweepSlider.addEventListener('input', () => {
+        sweepPlaying = false;
+        playSweepBtn.textContent = '▶ Drehung abspielen';
+        sweepDeg = parseInt(sweepSlider.value, 10);
+        sweepAngleVal.textContent = `${sweepDeg}°`;
+        drawSweep();
+      });
+
+      function animateSweep() {
+        if (!sweepPlaying) return;
+        sweepDeg += 3;
+        if (sweepDeg >= 360) {
+          sweepDeg = 360;
+          sweepPlaying = false;
+          playSweepBtn.textContent = '↻ Nochmal drehen';
+        }
+        sweepSlider.value = String(sweepDeg);
+        sweepAngleVal.textContent = `${sweepDeg}°`;
+        drawSweep();
+        if (sweepPlaying) requestAnimationFrame(animateSweep);
+      }
+
+      playSweepBtn.addEventListener('click', () => {
+        if (sweepPlaying) {
+          sweepPlaying = false;
+          playSweepBtn.textContent = '▶ Drehung abspielen';
+          return;
+        }
+        if (sweepDeg >= 355) sweepDeg = 10;
+        sweepPlaying = true;
+        playSweepBtn.textContent = '⏸ Stoppen';
+        requestAnimationFrame(animateSweep);
+      });
+
+      themeToggleBtn.addEventListener('click', () => {
+        isDark = !isDark;
+        applyTheme();
+        drawTorus();
+        drawSweep();
+      });
+
+      // =====================================================
+      // Section 5: Everyday Examples Detail Switcher
+      // =====================================================
+      const exampleDetails = {
+        donut: {
+          icon: '🍩',
+          title: 'Warum haben Donuts überhaupt ein Loch?',
+          text: 'Nicht nur für die Mathematik! Durch das Loch in der Mitte gart der Teig beim Backen von innen und außen gleichzeitig – sonst bliebe die Mitte leicht roh. Ein Bagel ist übrigens ebenfalls ein perfekter Torus.'
+        },
+        ring: {
+          icon: '🛟',
+          title: 'Schwimmring und Rettungsring',
+          text: 'Der Rettungsring zeigt super, wie stabil ein Torus ist: Die runde, kantenlose Form verteilt den Luftdruck rundherum ganz gleichmäßig und liegt sicher im Wasser.'
+        },
+        tire: {
+          icon: '🚲',
+          title: 'Fahrradschlauch und Autoreifen',
+          text: 'Bei einem Fahrradschlauch ist der große Radius R viel größer als der kleine Schlauch-Radius r – deshalb sieht er so schlank aus. Du kannst das oben im 3D-Labor nachbauen: R ganz nach rechts, r ganz nach links!'
+        },
+        mug: {
+          icon: '☕',
+          title: 'Warum ist eine Kaffeetasse für Mathematiker ein Torus?',
+          text: 'In einem besonderen Teil der Mathematik (der Topologie) tut man so, als wären alle Körper aus weicher Knete. Man darf sie drücken und ziehen, aber nichts abreißen oder zusammenkleben. Weil die Tasse durch den Henkel genau ein Loch hat – genau wie ein Donut –, kann man die Tasse Stück für Stück flachdrücken, bis nur noch der Ring um das Henkel-Loch übrig bleibt: ein Torus!'
+        }
+      };
+
+      const exampleCards = document.querySelectorAll('.example-card');
+      const detailIcon = document.getElementById('detailIcon');
+      const detailTitle = document.getElementById('detailTitle');
+      const detailText = document.getElementById('detailText');
+
+      exampleCards.forEach(card => {
+        card.addEventListener('click', () => {
+          const item = exampleDetails[card.dataset.example];
+          if (!item) return;
+          exampleCards.forEach(c => c.classList.remove('active'));
+          card.classList.add('active');
+          detailIcon.textContent = item.icon;
+          detailTitle.textContent = item.title;
+          detailText.textContent = item.text;
+        });
+      });
+
+      // =====================================================
+      // Section 6: Mini-Quiz
+      // =====================================================
+      const questions = [
+        {
+          q: '1. Wie viele Ecken und Kanten hat ein Torus?',
+          options: [
+            { label: '0 Ecken und 0 Kanten', correct: true },
+            { label: '0 Ecken und 2 Kanten', correct: false },
+            { label: '4 Ecken und 4 Kanten', correct: false }
+          ],
+          feedbackOk: 'Genau richtig! Der Torus ist überall rund und weich – 0 Ecken, 0 Kanten, genau wie bei der Kugel.',
+          feedbackNo: 'Fast! Schau nochmal oben im Steckbrief nach: 2 Kanten hat der Zylinder – beim Torus sind die Enden nahtlos verschmolzen, also 0 Ecken und 0 Kanten!'
+        },
+        {
+          q: '2. Welche Figur siehst du, wenn du einen Torus einmal gerade durchschneidest?',
+          options: [
+            { label: 'Ein Dreieck', correct: false },
+            { label: 'Einen Kreis', correct: true },
+            { label: 'Ein Quadrat', correct: false }
+          ],
+          feedbackOk: 'Volltreffer! Weil ein Torus aus einem gedrehten Kreis entsteht, ist der Querschnitt immer ein perfekter Kreis (probiere oben gern „Aufgeschnitten“ aus!).',
+          feedbackNo: 'Nicht ganz – probiere oben im 3D-Labor mal den Knopf „✂️ Aufgeschnitten“ aus! Die gelbe Schnittfläche ist ein runder Kreis.'
+        },
+        {
+          q: '3. Welcher Gegenstand hat für Mathematiker (aus Knete gedacht) die gleiche Form wie ein Torus?',
+          options: [
+            { label: 'Ein Fußball', correct: false },
+            { label: 'Ein Würfel', correct: false },
+            { label: 'Eine Kaffeetasse mit Henkel', correct: true }
+          ],
+          feedbackOk: 'Mega! Sowohl der Torus als auch die Tasse mit Henkel haben genau ein durchgehendes Loch.',
+          feedbackNo: 'Kleiner Tipp: Zähl mal die Löcher! Fußball und Würfel haben kein Loch – welcher Gegenstand hat genau eins?'
+        }
+      ];
+
+      const quizContainer = document.getElementById('quizContainer');
+      const quizScoreBadge = document.getElementById('quizScoreBadge');
+      const quizFinishBanner = document.getElementById('quizFinishBanner');
+      const solvedSet = new Set();
+
+      questions.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'subpanel';
+
+        const title = document.createElement('p');
+        title.style.fontWeight = '700';
+        title.style.fontSize = '14px';
+        title.textContent = item.q;
+        card.appendChild(title);
+
+        const optsWrap = document.createElement('div');
+        optsWrap.className = 'quiz-options';
+
+        const fb = document.createElement('p');
+        fb.className = 'quiz-fb';
+
+        item.options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn quiz-opt';
+          btn.textContent = opt.label;
+          btn.addEventListener('click', () => {
+            optsWrap.querySelectorAll('button').forEach(b => b.classList.remove('ok', 'no'));
+            if (opt.correct) {
+              btn.classList.add('ok');
+              fb.className = 'quiz-fb show ok';
+              fb.textContent = '✅ ' + item.feedbackOk;
+              if (!solvedSet.has(idx)) {
+                solvedSet.add(idx);
+                quizScoreBadge.textContent = `${solvedSet.size} / ${questions.length} richtig`;
+                if (solvedSet.size === questions.length) {
+                  quizFinishBanner.classList.add('show');
+                  launchConfetti(130);
+                }
+              }
+            } else {
+              btn.classList.add('no');
+              fb.className = 'quiz-fb show no';
+              fb.textContent = '🤔 ' + item.feedbackNo;
+            }
+          });
+          optsWrap.appendChild(btn);
+        });
+
+        card.appendChild(optsWrap);
+        card.appendChild(fb);
+        quizContainer.appendChild(card);
+      });
+
+      document.getElementById('quizCelebrateBtn').addEventListener('click', () => launchConfetti(130));
+      drawTorus();
+      drawSweep();
+    })();
+  </script>
+</body>
+</html>
